@@ -3,7 +3,7 @@
 An end-to-end analytics project for bike-taxi, auto and cab operations in Delhi-NCR: a data simulator,
 SQL analysis (DuckDB), two machine-learning models, and a 12-page interactive Streamlit dashboard.
 
-**Live demo:** _add your Streamlit Cloud link here_
+
 
 > **Data disclaimer:** Rapido does not publish ride-level data. All 300K rides are **simulated** by
 > `generate_data.py` using 20 real Delhi-NCR areas (real coordinates), Delhi's seasons and realistic behaviour.
