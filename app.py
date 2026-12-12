@@ -13,19 +13,28 @@ from generate_data import OUT, SERVICES, WEATHER, ZONES, main as build_data
 
 st.set_page_config(page_title="Rapido Delhi Analytics", page_icon="🏍️", layout="wide")
 st.markdown("""<style>
-.stApp{background:#e9e9e9}
-[data-testid=stSidebar]{background:#000}
-[data-testid=stSidebar] *{color:#fff!important}
-[data-testid=stSidebar] [role=radiogroup] label{padding:10px 8px;border-radius:8px}
-[data-testid=stSidebar] [role=radiogroup] label:has(input:checked){background:#F9C80E}
-[data-testid=stSidebar] [role=radiogroup] label:has(input:checked) *{color:#000!important}
-div[data-testid=stVerticalBlockBorderWrapper]{background:#fff;border-radius:14px}
-.kpi{background:#fff;border-radius:14px;padding:22px 8px;text-align:center;box-shadow:0 1px 4px #0002;margin-bottom:12px}
-.kpi b{display:block;font-size:1.8rem;color:#111}.kpi span{color:#555}
-h1,h2,h3{color:#111}
+.stApp{background:#F3F4F6}
+header[data-testid=stHeader]{background:transparent}
+.block-container{padding-top:2rem;max-width:1500px}
+[data-testid=stSidebarNavLink]{border-radius:10px;margin:2px 0}
+[data-testid=stSidebarNavLink][aria-current=page]{background:#F9C80E}
+[data-testid=stSidebarNavLink][aria-current=page] *{color:#111!important;font-weight:600}
+[data-testid=stNavSectionHeader] *{text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;color:#9CA3AF!important}
+div[data-testid=stVerticalBlockBorderWrapper]{background:#fff;border:1px solid #E5E7EB!important;border-radius:16px;padding:6px 10px}
+.kpi{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:16px 18px;margin-bottom:12px}
+.kpi .l{display:block;color:#6B7280;font-size:.85rem}
+.kpi b{display:block;font-size:1.75rem;color:#111827;line-height:1.25}
+.kpi .s{display:block;color:#6B7280;font-size:.85rem}.kpi .s.g{color:#15803D;font-weight:600}
+.ct{font-weight:700;font-size:1.05rem;color:#111827}.cs{color:#6B7280;font-size:.85rem;margin-bottom:6px}
+.pt{font-size:1.9rem;font-weight:800;color:#111827;line-height:1.2}.ps{color:#6B7280;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;color:#111827}
+.track{background:#EEF0F3;height:10px;border-radius:6px;margin:6px 0 18px}.fill{background:#1F7AE0;height:100%;border-radius:6px}
+.leg{display:flex;align-items:center;gap:8px;margin:7px 0;color:#111827}
+.leg i{width:12px;height:12px;border-radius:3px;display:inline-block}.leg span{margin-left:auto;font-weight:600}
 </style>""", unsafe_allow_html=True)
 
-GREYS = ["#111111", "#444444", "#777777", "#aaaaaa", "#d4d4d4"]
+BLUE = "#1F7AE0"
+PALETTE = ["#1F7AE0", "#F37336", "#0DB894", "#F0A500", "#EE7FB0", "#0A8A1F"]
 
 
 @st.cache_data
@@ -47,8 +56,9 @@ def Q(d, sql):
     return con.sql(sql).df()
 
 
-def kpi(col, value, label):
-    col.markdown(f'<div class="kpi"><b>{value}</b><span>{label}</span></div>', unsafe_allow_html=True)
+def kpi(col, value, label, sub="", good=False):
+    s = f'<span class="s{" g" if good else ""}">{sub}</span>' if sub else ""
+    col.markdown(f'<div class="kpi"><span class="l">{label}</span><b>{value}</b>{s}</div>', unsafe_allow_html=True)
 
 
 def show(fig, h=300):
@@ -61,16 +71,28 @@ def show(fig, h=300):
         st.plotly_chart(fig, width="stretch")
 
 
+def head(t, s=""):
+    st.markdown(f'<div class="ct">{t}</div><div class="cs">{s}</div>', unsafe_allow_html=True)
+
+
+def plot(fig, h=300):
+    fig.update_layout(height=h, margin=dict(l=4, r=4, t=8, b=4), paper_bgcolor="white", plot_bgcolor="white",
+                      legend_title_text="", title_text=None, xaxis_title=None, yaxis_title=None)
+    fig.update_yaxes(gridcolor="#EEF0F3")
+    fig.update_xaxes(showgrid=False)
+    st.plotly_chart(fig, width="stretch")
+
+
 def area(df, x, y, t):
     f = px.area(df, x=x, y=y, title=t)
-    f.update_traces(line=dict(color="#111", shape="spline"), fillcolor="rgba(0,0,0,.35)")
+    f.update_traces(line=dict(color=BLUE, width=2), fillcolor="rgba(31,122,224,.10)")
     return f
 
 
 def bar(df, x, y, t, **k):
-    f = px.bar(df, x=x, y=y, title=t, color_discrete_sequence=GREYS, **k)
+    f = px.bar(df, x=x, y=y, title=t, color_discrete_sequence=PALETTE, **k)
     if "color" not in k:
-        f.update_traces(marker_color="#111")
+        f.update_traces(marker_color=BLUE)
     return f
 
 
@@ -81,7 +103,7 @@ def table(d, sql, title):
 
 
 def donut(p):
-    f = go.Figure(go.Pie(values=[p, 100 - p], hole=.72, marker_colors=["#111", "#ddd"],
+    f = go.Figure(go.Pie(values=[p, 100 - p], hole=.72, marker_colors=[BLUE, "#E5E7EB"],
                          textinfo="none", sort=False, direction="clockwise"))
     f.add_annotation(text=f"{p:.0f}%", showarrow=False, font=dict(size=26, color="#111"))
     f.update_layout(height=190, margin=dict(l=0, r=0, t=0, b=0), showlegend=False, paper_bgcolor="white")
@@ -94,7 +116,7 @@ def donuts(sh):
     for i, name in enumerate(["Completed", "Cancelled", "Incomplete"]):
         p = sh.get(name, 0)
         x0, x1 = i / 3 + .01, (i + 1) / 3 - .01
-        f.add_trace(go.Pie(values=[p, 100 - p], hole=.7, marker_colors=["#111", "#ddd"], textinfo="none", sort=False,
+        f.add_trace(go.Pie(values=[p, 100 - p], hole=.7, marker_colors=[BLUE, "#E5E7EB"], textinfo="none", sort=False,
                            direction="clockwise", domain=dict(x=[x0, x1], y=[.22, 1]), showlegend=False, hoverinfo="skip"))
         f.add_annotation(text=f"<b>{p:.0f}%</b>", x=(x0 + x1) / 2, y=.61, xref="paper", yref="paper", showarrow=False,
                          font=dict(size=17, color="#111"))
@@ -145,16 +167,46 @@ def vehicle_img(s):
 
 df = load()
 
-# ---------- sidebar + header filters ----------
-PAGES = ["🏠 Overview", "💡 Insights", "📈 Trend", "❌ Cancellation", "💰 Revenue", "🏍️ Vehicles", "🌦️ Weather", "🌊 Rainfall Zones", "⭐ Captains", "🗺️ Demand Map", "🔮 Forecast", "🎯 Cancel Risk"]
-page = st.sidebar.radio("Navigate", PAGES, label_visibility="collapsed").split(" ", 1)[1]
-st.sidebar.caption("Simulated data · Delhi-NCR · Jan 2025 – Nov 2026")
+# ---------- navigation + header filters ----------
+NAV = {
+    "Analytics": [("Overview", "dashboard"), ("Insights", "lightbulb"), ("Trend", "show_chart")],
+    "Operations": [("Cancellation", "cancel"), ("Revenue", "currency_rupee"), ("Vehicles", "two_wheeler")],
+    "Environment": [("Weather", "cloud"), ("Rainfall Zones", "rainy")],
+    "Network": [("Captains", "person"), ("Demand Map", "map")],
+    "ML Models": [("Forecast", "trending_up"), ("Cancel Risk", "shield")],
+}
+SUB = {"Overview": "Ride analytics across Delhi-NCR · {m} months",
+       "Insights": "Findings and suggested actions, written from the data under your filters",
+       "Trend": "Peak days, hours and months, and the busiest routes",
+       "Cancellation": "When, where and why rides get cancelled",
+       "Revenue": "Where the money comes from, and how rain affects fares",
+       "Vehicles": "How each vehicle type performs",
+       "Weather": "Demand, surge and cancellations by weather type",
+       "Rainfall Zones": "Heavy-rain areas vs dry areas on the same day",
+       "Captains": "Top-rated captains by area",
+       "Demand Map": "Where rides start, hour by hour",
+       "Forecast": "Predicted demand, error vs a baseline, and what-if weather",
+       "Cancel Risk": "Which bookings are most likely to be cancelled"}
 
-h0, h1, h2, h3 = st.columns([2.2, 1, 1, 1])
-h0.markdown("# Rapido\n##### Delhi-NCR ride analytics")
-yr = h1.selectbox("Year", ["All"] + sorted(df.year.unique().tolist()))
-sv = h2.selectbox("Service Category", ["All"] + list(SERVICES))
-zn = h3.selectbox("Pickup Location", ["All"] + sorted(df.pickup.unique()))
+
+def _stub(slug):
+    f = lambda: None
+    f.__name__ = slug
+    return f
+
+
+st.logo(str(Path(__file__).parent / "logo.svg"), size="large")
+pg = st.navigation({sec: [st.Page(_stub(t.lower().replace(" ", "_")), title=t, icon=f":material/{ic}:") for t, ic in items]
+                    for sec, items in NAV.items()})
+pg.run()
+page = pg.title
+st.sidebar.caption("Simulated data · Jan 2025 – Nov 2026")
+
+h0, h1, h2, h3 = st.columns([3.2, 1, 1.25, 1.35])
+h0.markdown(f'<div class="pt">{page}</div><div class="ps">{SUB[page].format(m=df.ym.nunique())}</div>', unsafe_allow_html=True)
+yr = h1.selectbox("Year", ["All"] + sorted(df.year.unique().tolist()), format_func=lambda v: f"Year  {v}", label_visibility="collapsed")
+sv = h2.selectbox("Service", ["All"] + list(SERVICES), format_func=lambda v: f"Service  {v}", label_visibility="collapsed")
+zn = h3.selectbox("Pickup", ["All"] + sorted(df.pickup.unique()), format_func=lambda v: f"Pickup  {v}", label_visibility="collapsed")
 
 base = df
 if yr != "All":
@@ -238,42 +290,59 @@ def train_cancel():
 if page == "Overview":
     k = Q(d, """select count(*) n, count(*) filter (where status='Completed') c, sum(revenue) r,
                 sum(distance_km) filter (where status='Completed') km from rides""").iloc[0]
+    done = max(k.c, 1)
     c = st.columns(6)
-    kpi(c[0], f"{int(k.n):,}", "Total Bookings")
-    kpi(c[1], f"{int(k.c):,}", "Completed Rides")
-    kpi(c[2], f"₹{k.r / 1e5:,.1f}L", "Total Revenue")
-    kpi(c[3], f"{k.km:,.0f} km", "Distance Covered")
-    kpi(c[4], f"{d.wait_min.mean():.1f} min", "Avg Wait Time")
-    kpi(c[5], f"{d.rating.mean():.2f} ★", "Avg Rating")
-    a, b = st.columns([3, 2])
-    with a:
-        show(area(Q(d, "select ym, count(*) Bookings from rides group by 1 order by 1"), "ym", "Bookings", "Bookings over Time"))
-    with b:
-        show(bar(Q(d, "select service, count(*) Bookings from rides group by 1 order by 2"), "Bookings", "service",
-                 "Bookings by Service Category", orientation="h"))
-    a, b, c = st.columns([2, 1, 1])
-    with a:
-        show(bar(Q(d, "select ym, sum(revenue) Revenue from rides group by 1 order by 1"), "ym", "Revenue", "Revenue by Month"), 360)
-    with b:
-        table(d, "select pickup Pickup, count(*) Bookings from rides group by 1 order by 2 desc limit 10", "Top Pickup Location")
-    with c:
-        table(d, "select dropoff Dropoff, count(*) Bookings from rides group by 1 order by 2 desc limit 10", "Top Dropoff Location")
-
-    a, b = st.columns([3, 2])
-    with a:
+    kpi(c[0], f"{int(k.n):,}", "Total bookings", f"{d.ts.min():%b %Y} – {d.ts.max():%b %Y}")
+    kpi(c[1], f"{int(k.c):,}", "Completed rides", f"{k.c / k.n * 100:.1f}% completion rate", good=True)
+    kpi(c[2], f"₹{k.r / 1e5:,.1f}L", "Total revenue", f"₹{k.r / done:,.0f} per completed ride")
+    kpi(c[3], f"{k.km / 1e5:,.1f}L km", "Distance covered", f"{k.km / done:.1f} km per ride")
+    kpi(c[4], f"{d.wait_min.mean():.1f} min", "Avg wait time", "pickup to start")
+    kpi(c[5], f'{d.rating.mean():.2f} <span style="color:#F9C80E">★</span>', "Avg rating", "rider rating")
+    a, b = st.columns([2.1, 1])
+    with a, st.container(border=True):
+        head("Bookings over time", "Monthly bookings, all services")
+        plot(area(Q(d, "select ym, count(*) Bookings from rides group by 1 order by 1"), "ym", "Bookings", ""), 320)
+    with b, st.container(border=True):
+        head("Bookings by service", f"Share of {len(d):,} bookings")
+        vc = d.service.value_counts()
+        st.markdown("".join(f'<div class="row"><span>{n}</span><b>{q:,}</b></div><div class="track"><div class="fill" '
+                            f'style="width:{q / vc.max() * 100:.0f}%"></div></div>' for n, q in vc.items()), unsafe_allow_html=True)
+    a, b = st.columns([2.1, 1])
+    with a, st.container(border=True):
+        head("Monthly revenue", "₹ lakh per month")
+        plot(bar(Q(d, "select ym, sum(revenue)/100000 Revenue from rides group by 1 order by 1"), "ym", "Revenue", ""), 300)
+    with b, st.container(border=True):
+        head("Bookings by weather", "Share of all bookings")
+        wm, tot = d.weather.value_counts().reindex(WEATHER).dropna(), len(d)
+        x1, x2 = st.columns([1.1, 1])
+        f = go.Figure(go.Pie(values=wm.values, labels=wm.index, hole=.7, sort=False, textinfo="none", marker_colors=PALETTE,
+                             showlegend=False, hovertemplate="%{label}: %{percent}<extra></extra>"))
+        big = f"{tot / 1000:,.0f}K" if tot >= 1000 else f"{tot}"
+        f.add_annotation(text=f"<b>{big}</b><br><span style='font-size:11px;color:#6B7280'>total bookings</span>",
+                         showarrow=False, font=dict(size=22, color="#111827"))
+        f.update_layout(height=230, margin=dict(l=0, r=0, t=0, b=0), paper_bgcolor="white")
+        x1.plotly_chart(f, width="stretch")
+        x2.markdown("".join(f'<div class="leg"><i style="background:{PALETTE[WEATHER.index(w)]}"></i>{w}'
+                            f'<span>{q / tot * 100:.1f}%</span></div>' for w, q in wm.items()), unsafe_allow_html=True)
+    a, b = st.columns([2.1, 1])
+    with a, st.container(border=True):
+        head("When do bookings happen?", "Bookings by day and two-hour block · darker is busier")
         order = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-        p = d.pivot_table(index="weekday", columns="hour", values="booking_id", aggfunc="count").reindex(order)
-        p.columns = [f"{h % 12 or 12} {'AM' if h < 12 else 'PM'}" for h in p.columns]
-        f = px.imshow(p, color_continuous_scale="Greys", aspect="auto", labels=dict(color="Bookings"),
-                      title="When Do Bookings Happen? (darker = more bookings)")
-        f.update_traces(hovertemplate="%{y}, %{x}<br>%{z:,} bookings<extra></extra>")
-        f.update_xaxes(dtick=3, tickangle=0)
-        show(f, 340)
-    with b:
-        wm = d.weather.value_counts().reindex(WEATHER).dropna().reset_index()
-        wm.columns = ["weather", "n"]
-        show(px.pie(wm, names="weather", values="n", hole=.6, title="Bookings by Weather",
-                    color_discrete_sequence=GREYS + ["#F9C80E"]), 340)
+        p = d.assign(blk=d.hour // 2).pivot_table(index="weekday", columns="blk", values="booking_id",
+                                                  aggfunc="count").reindex(order).fillna(0)
+        lab = [f"{(2 * h) % 12 or 12} {'AM' if 2 * h < 12 else 'PM'}" for h in p.columns]
+        f = go.Figure(go.Heatmap(z=p.values, x=lab, y=[o[:3] for o in order], xgap=4, ygap=4, colorscale="Blues",
+                                 showscale=False, hovertemplate="%{y}, %{x}: %{z:,} bookings<extra></extra>"))
+        f.update_yaxes(autorange="reversed")
+        f.update_xaxes(type="category", dtick=2)
+        plot(f, 300)
+    with b, st.container(border=True):
+        head("Top locations", "Rides by pickup and drop point")
+        x1, x2 = st.columns(2)
+        for col, key, ttl in ((x1, "pickup", "PICKUP"), (x2, "dropoff", "DROP")):
+            col.markdown(f'<div class="cs" style="font-weight:700;letter-spacing:.06em">{ttl}</div>', unsafe_allow_html=True)
+            col.dataframe(d[key].value_counts().head(5).rename_axis("Location").reset_index(name="Rides"),
+                          hide_index=True, width="stretch")
 
 elif page == "Trend":
     h = int(d.hour.value_counts().idxmax())
@@ -347,11 +416,11 @@ elif page == "Revenue":
         show(bar(z, "Revenue", "pickup", "Top 10 Zones by Revenue", orientation="h"), 340)
     with b:
         f = px.histogram(d[d.status == "Completed"], x="fare", nbins=40, title="Fare Distribution")
-        f.update_traces(marker_color="#111")
+        f.update_traces(marker_color=BLUE)
         show(f, 340)
     with c:
         p = Q(d, "select payment, count(*) n from rides group by 1")
-        f = px.pie(p, names="payment", values="n", hole=.6, title="Payment Mode", color_discrete_sequence=GREYS)
+        f = px.pie(p, names="payment", values="n", hole=.6, title="Payment Mode", color_discrete_sequence=PALETTE)
         show(f, 340)
 
 elif page == "Vehicles":
@@ -414,7 +483,7 @@ elif page == "Weather":
             pdf = perday.dropna().rename("rides").reset_index()
             pdf["hl"] = pdf.weather.eq(sel).map({True: "Selected", False: "Other"})
             f = bar(pdf, "weather", "rides", "Avg Rides per Day by Weather", color="hl",
-                    color_discrete_map={"Selected": "#111", "Other": "#bbb"})
+                    color_discrete_map={"Selected": BLUE, "Other": "#CBD5E1"})
             f.update_layout(showlegend=False)
             show(f)
         with b:
@@ -424,14 +493,14 @@ elif page == "Weather":
             if sel != "Clear" and "Clear" in ndays:
                 hp["Clear"] = hourly("Clear")
             show(px.line(hp, title=f"Rides per Day by Hour: {sel} vs Clear",
-                         color_discrete_map={sel: "#111", "Clear": "#aaa"}))
+                         color_discrete_map={sel: BLUE, "Clear": "#9CA3AF"}))
         a, b = st.columns(2)
         with a:
             cw = Q(d, "select weather, round(100*avg((status='Cancelled')::int),1) pct from rides group by 1")
             cw = cw.set_index("weather").reindex(WEATHER).dropna().reset_index()
             cw["hl"] = cw.weather.eq(sel).map({True: "Selected", False: "Other"})
             f = bar(cw, "weather", "pct", "Cancellation % by Weather", color="hl",
-                    color_discrete_map={"Selected": "#111", "Other": "#bbb"})
+                    color_discrete_map={"Selected": BLUE, "Other": "#CBD5E1"})
             f.update_layout(showlegend=False)
             show(f)
         with b:
@@ -588,7 +657,7 @@ elif page == "Forecast":
         s = s[s.time > s.time.max() - pd.Timedelta(days=7)].set_index("time")[["rides", "pred"]]
         s.columns = ["Actual", "Predicted"]
         show(px.line(s, title="Actual vs Predicted Rides per Hour (last 7 days)",
-                     color_discrete_map={"Actual": "#111", "Predicted": "#F9C80E"}), 340)
+                     color_discrete_map={"Actual": "#9CA3AF", "Predicted": BLUE}), 340)
     with b:
         imp = R["imp"].sort_values().reset_index()
         imp.columns = ["Factor", "Importance"]
@@ -605,7 +674,7 @@ elif page == "Forecast":
     with b:
         show(px.line(pd.DataFrame({"Clear day": city("Clear", 0), f"{wx}, {mm} mm": city(wx, mm)}, index=range(24)),
                      title="Predicted city rides per hour on a typical July weekday",
-                     color_discrete_sequence=["#aaa", "#111"]), 300)
+                     color_discrete_sequence=["#9CA3AF", BLUE]), 300)
 
 elif page == "Cancel Risk":
     try:
@@ -664,3 +733,4 @@ else:  # Demand Map
         st.markdown(f"**Pickup demand, {lo}:00 – {hi}:59** (column height = bookings)")
         st.pydeck_chart(deck)
     table(d[d.hour.between(lo, hi)], "select pickup Zone, count(*) Bookings from rides group by 1 order by 2 desc limit 8", "Busiest zones in this window")
+
