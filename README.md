@@ -45,7 +45,6 @@ streamlit run app.py
 
 The data is generated the first time you run it, which takes a few seconds. The two model pages train when you first open them and are cached after that.
 
-If you want real vehicle photos on the Vehicles page, make an assets folder and add bike, auto, cab_economy, cab_premium and cab_xl images (png, jpg or webp). Without them it shows simple drawings.
 
 Files
 app.py: the dashboard, queries and models
